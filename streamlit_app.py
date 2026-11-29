@@ -37,37 +37,88 @@ def _inject_style() -> None:
     st.markdown(
         """
         <style>
-        html, body { font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
+        html, body {
+          font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+          background: #060d1a !important;
+        }
         [data-testid="stAppViewContainer"] {
           background:
-            radial-gradient(1200px 600px at 12% -10%, #16294a 0%, rgba(22,41,74,0) 62%),
-            radial-gradient(900px 520px at 108% 0%, #0d2a4d 0%, rgba(13,42,77,0) 58%),
-            #0b1220;
+            radial-gradient(1200px 640px at 6% -14%, #0e2a4a 0%, rgba(14,42,74,0) 60%),
+            radial-gradient(900px 520px at 106% -6%, #07233f 0%, rgba(7,35,63,0) 55%),
+            linear-gradient(180deg, #071224 0%, #050b16 100%) !important;
         }
-        [data-testid="stHeader"] { background: transparent; }
-        [data-testid="stSidebar"] { background: #0a1120; border-right: 1px solid #1b2740; }
-        .block-container { padding-top: 0.9rem; max-width: 1320px; }
+        [data-testid="stHeader"] { background: transparent !important; }
+        [data-testid="stSidebar"] { background: #08111f !important; border-right: 1px solid #17324f; }
+        .block-container { padding-top: 1rem; max-width: 1340px; }
+
+        /* 文字：强制提亮（只作用于 Streamlit 原生段落，不影响自定义彩色块） */
+        [data-testid="stAppViewContainer"] p,
+        [data-testid="stAppViewContainer"] li {
+          color: #e6eefb !important; font-size: 15.5px !important; line-height: 1.8 !important;
+        }
+        [data-testid="stAppViewContainer"] strong { color: #ffffff !important; }
+        [data-testid="stAppViewContainer"] h1,
+        [data-testid="stAppViewContainer"] h2,
+        [data-testid="stAppViewContainer"] h3,
+        [data-testid="stAppViewContainer"] h4,
+        [data-testid="stAppViewContainer"] h5,
+        [data-testid="stAppViewContainer"] h6 { color: #f2f7ff !important; }
+        [data-testid="stCaptionContainer"] p { color: #8ba3c2 !important; font-size: 13px !important; }
+
+        /* 展开卡片：整块深蓝 + 左侧蓝色竖条 */
         [data-testid="stExpander"] {
-          border: 1px solid #1b2740 !important; border-radius: 14px !important;
-          background: #0e1728 !important; box-shadow: 0 14px 34px -24px #000;
-          margin-bottom: 9px;
+          background: #0a1626 !important;
+          border: 1px solid #17324f !important;
+          border-left: 3px solid #1d4ed8 !important;
+          border-radius: 12px !important;
+          margin-bottom: 10px !important;
+          box-shadow: 0 18px 40px -30px #000;
         }
-        [data-testid="stExpander"] details > summary { font-weight: 600; }
-        [data-testid="stBaseButton-primary"] {
-          background: linear-gradient(180deg, #2563eb, #1d4ed8) !important;
-          border-color: #1d4ed8 !important; color: #fff !important; border-radius: 9px !important;
+        [data-testid="stExpander"] > details > summary {
+          background: linear-gradient(180deg, #0d1c31, #0a1626) !important;
+          border-radius: 10px !important;
+          padding: 12px 14px !important;
         }
-        [data-testid="stBaseButton-secondary"] {
-          border: 1px solid #243450 !important; border-radius: 9px !important;
+        [data-testid="stExpander"] summary p,
+        [data-testid="stExpander"] summary span {
+          color: #eaf2fc !important; font-weight: 600 !important;
         }
-        [data-testid="stDataFrame"] { border: 1px solid #1b2740; border-radius: 10px; }
+        [data-testid="stExpander"] > details > div { background: transparent !important; }
+
+        /* 输入控件 */
         [data-testid="stTextInput"] input,
         [data-testid="stTextArea"] textarea,
-        [data-testid="stSelectbox"] > div { border-radius: 9px; }
-        h1, h2, h3, h4 { color: #e6edf7 !important; letter-spacing: -.2px; }
-        p, li, label, .stMarkdown { color: #c9d5e6; }
-        [data-testid="stAlert"] { border-radius: 10px; }
-        hr { border-color: #1b2740 !important; }
+        [data-testid="stNumberInput"] input {
+          background: #08131f !important; color: #eaf2fc !important;
+          border: 1px solid #1c3a5c !important; border-radius: 9px !important;
+        }
+        [data-testid="stSelectbox"] [data-baseweb="select"] > div {
+          background: #08131f !important; border: 1px solid #1c3a5c !important;
+          color: #eaf2fc !important; border-radius: 9px !important;
+        }
+        [data-baseweb="popover"] [role="listbox"] { background: #0b1626 !important; }
+        [data-baseweb="popover"] [role="option"] { color: #eaf2fc !important; }
+
+        /* 按钮 */
+        [data-testid="stBaseButton-primary"] {
+          background: linear-gradient(180deg, #38bdf8, #0284c7) !important;
+          border: none !important; color: #041420 !important;
+          font-weight: 800 !important; border-radius: 9px !important;
+        }
+        [data-testid="stBaseButton-secondary"] {
+          background: #0b1a2c !important; border: 1px solid #1c3a5c !important;
+          color: #dbe8f8 !important; border-radius: 9px !important;
+        }
+        [data-testid="stRadio"] label p { color: #dbe8f8 !important; }
+
+        /* 数据表 / 提示条 */
+        [data-testid="stDataFrame"] { border: 1px solid #17324f !important; border-radius: 10px; }
+        [data-testid="stAlert"] {
+          background: #0a1626 !important; border: 1px solid #17324f !important;
+          border-radius: 10px !important;
+        }
+        [data-testid="stAlert"] p { color: #dbe8f8 !important; }
+        hr { border-color: #17324f !important; }
         #MainMenu { visibility: hidden; }
         [data-testid="stToolbar"] { display: none; }
         footer { visibility: hidden; }
@@ -78,25 +129,28 @@ def _inject_style() -> None:
 
 
 def _brand_bar(store: Store) -> None:
-    """顶部品牌条：深蓝指挥台风格。"""
+    """顶部品牌条：深空蓝指挥台风格（青蓝高亮，与浅色临床界面区分）。"""
     s = store.stats()
     pending = len(store.pending_tickets())
     st.markdown(
         f"""
-        <div style="display:flex;align-items:center;gap:12px;padding:13px 18px;
-             background:linear-gradient(135deg,#0f1c33,#111f3a);
-             border:1px solid #1e2b45;border-radius:14px;
-             box-shadow:0 16px 40px -28px #000;margin-bottom:16px">
-          <div style="width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
-               background:linear-gradient(145deg,#2563eb,#1e3a8a);color:#fff;font-weight:800">G</div>
+        <div style="display:flex;align-items:center;gap:14px;padding:14px 20px;
+             background:linear-gradient(135deg,#0b1a2f 0%,#0a1424 55%,#0b2036 100%);
+             border:1px solid #17324f;border-radius:14px;
+             box-shadow:0 24px 48px -32px #000, inset 0 1px 0 #1b3a5a;margin-bottom:18px">
+          <div style="width:40px;height:40px;border-radius:11px;display:grid;place-items:center;
+               background:linear-gradient(145deg,#0ea5e9,#1d4ed8);color:#fff;font-weight:900;
+               box-shadow:0 0 18px -4px #0ea5e9">G</div>
           <div>
-            <div style="font-weight:750;font-size:15px;color:#e6edf7">GovOS 诉求分流台</div>
-            <div style="font-size:11px;color:#7f90ab">社会治理诉求分流中枢 · 6 Agent</div>
+            <div style="font-weight:800;font-size:16px;color:#f2f7ff;letter-spacing:.2px">
+              GovOS 诉求分流台</div>
+            <div style="font-size:11px;color:#7e96b5;letter-spacing:.4px">
+              社会治理诉求分流中枢 · 6 Agent</div>
           </div>
-          <div style="margin-left:auto;display:flex;gap:20px;font-size:12px;color:#9fb0c9">
-            <span><b style="color:#93c5fd">6/6</b> 在线</span>
-            <span><b style="color:#93c5fd">10</b> 风险规则</span>
-            <span><b style="color:{'#f87171' if pending else '#4ade80'}">{pending}</b> 待处理工单</span>
+          <div style="margin-left:auto;display:flex;gap:22px;font-size:12px;color:#9db2cc">
+            <span><b style="color:#38bdf8;font-size:14px">6/6</b> 在线</span>
+            <span><b style="color:#38bdf8;font-size:14px">10</b> 风险规则</span>
+            <span><b style="color:{'#fb7185' if pending else '#34d399'};font-size:14px">{pending}</b> 待处理工单</span>
           </div>
         </div>
         """,
