@@ -40,27 +40,34 @@ def _inject_style() -> None:
         html, body { font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
         [data-testid="stAppViewContainer"] {
           background:
-            radial-gradient(1200px 600px at 15% -10%, #ffffff 0%, rgba(255,255,255,0) 60%),
-            radial-gradient(900px 500px at 110% 0%, #e3f0ff 0%, rgba(227,240,255,0) 55%),
-            #eef2f6;
+            radial-gradient(1200px 600px at 12% -10%, #16294a 0%, rgba(22,41,74,0) 62%),
+            radial-gradient(900px 520px at 108% 0%, #0d2a4d 0%, rgba(13,42,77,0) 58%),
+            #0b1220;
         }
-        [data-testid="stSidebar"] { background: #ffffff; border-right: 1px solid #e2e8f0; }
+        [data-testid="stHeader"] { background: transparent; }
+        [data-testid="stSidebar"] { background: #0a1120; border-right: 1px solid #1b2740; }
         .block-container { padding-top: 0.9rem; max-width: 1320px; }
         [data-testid="stExpander"] {
-          border: 1px solid #e2e8f0 !important; border-radius: 14px !important;
-          background: #fff; box-shadow: 0 10px 30px -20px rgba(15, 23, 42, .35);
+          border: 1px solid #1b2740 !important; border-radius: 14px !important;
+          background: #0e1728 !important; box-shadow: 0 14px 34px -24px #000;
           margin-bottom: 9px;
         }
         [data-testid="stExpander"] details > summary { font-weight: 600; }
         [data-testid="stBaseButton-primary"] {
-          background: linear-gradient(180deg, #1f2937, #0f172a) !important;
-          border-color: #0f172a !important; color: #fff !important; border-radius: 9px !important;
+          background: linear-gradient(180deg, #2563eb, #1d4ed8) !important;
+          border-color: #1d4ed8 !important; color: #fff !important; border-radius: 9px !important;
         }
-        [data-testid="stBaseButton-secondary"] { border-radius: 9px !important; }
-        [data-testid="stDataFrame"] { border: 1px solid #e2e8f0; border-radius: 10px; }
+        [data-testid="stBaseButton-secondary"] {
+          border: 1px solid #243450 !important; border-radius: 9px !important;
+        }
+        [data-testid="stDataFrame"] { border: 1px solid #1b2740; border-radius: 10px; }
         [data-testid="stTextInput"] input,
-        [data-testid="stTextArea"] textarea { border-radius: 9px; }
-        h1, h2, h3 { color: #0f172a !important; letter-spacing: -.2px; }
+        [data-testid="stTextArea"] textarea,
+        [data-testid="stSelectbox"] > div { border-radius: 9px; }
+        h1, h2, h3, h4 { color: #e6edf7 !important; letter-spacing: -.2px; }
+        p, li, label, .stMarkdown { color: #c9d5e6; }
+        [data-testid="stAlert"] { border-radius: 10px; }
+        hr { border-color: #1b2740 !important; }
         #MainMenu { visibility: hidden; }
         [data-testid="stToolbar"] { display: none; }
         footer { visibility: hidden; }
@@ -71,24 +78,25 @@ def _inject_style() -> None:
 
 
 def _brand_bar(store: Store) -> None:
-    """顶部品牌条，尽量贴近网页版 topbar 的观感。"""
+    """顶部品牌条：深蓝指挥台风格。"""
     s = store.stats()
     pending = len(store.pending_tickets())
     st.markdown(
         f"""
-        <div style="display:flex;align-items:center;gap:12px;padding:13px 18px;background:#fff;
-             border:1px solid #e2e8f0;border-radius:14px;
-             box-shadow:0 10px 30px -20px rgba(15,23,42,.35);margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:12px;padding:13px 18px;
+             background:linear-gradient(135deg,#0f1c33,#111f3a);
+             border:1px solid #1e2b45;border-radius:14px;
+             box-shadow:0 16px 40px -28px #000;margin-bottom:16px">
           <div style="width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
-               background:linear-gradient(145deg,#e11d48,#b91c1c);color:#fff;font-weight:800">G</div>
+               background:linear-gradient(145deg,#2563eb,#1e3a8a);color:#fff;font-weight:800">G</div>
           <div>
-            <div style="font-weight:750;font-size:15px;color:#0f172a">GovOS 诉求分流台</div>
-            <div style="font-size:11px;color:#8595ad">社会治理诉求分流中枢 · 6 Agent</div>
+            <div style="font-weight:750;font-size:15px;color:#e6edf7">GovOS 诉求分流台</div>
+            <div style="font-size:11px;color:#7f90ab">社会治理诉求分流中枢 · 6 Agent</div>
           </div>
-          <div style="margin-left:auto;display:flex;gap:20px;font-size:12px;color:#41506b">
-            <span><b>6/6</b> 在线</span>
-            <span><b>10</b> 风险规则</span>
-            <span><b style="color:{'#b91c1c' if pending else '#067647'}">{pending}</b> 待处理工单</span>
+          <div style="margin-left:auto;display:flex;gap:20px;font-size:12px;color:#9fb0c9">
+            <span><b style="color:#93c5fd">6/6</b> 在线</span>
+            <span><b style="color:#93c5fd">10</b> 风险规则</span>
+            <span><b style="color:{'#f87171' if pending else '#4ade80'}">{pending}</b> 待处理工单</span>
           </div>
         </div>
         """,
@@ -104,18 +112,19 @@ def render_verdict(case: dict) -> None:
     lvl = case.get("level") or 3
     color, route = LV.get(lvl, LV[3])
     qc = case.get("qc", {})
-    vc = "red" if qc.get("conflict") else "green"
+    vc = "#f87171" if qc.get("conflict") else "#4ade80"
     st.markdown(
         f"""
-        <div style="background:{color}11;border-left:6px solid {color};border-radius:10px;
+        <div style="background:linear-gradient(135deg,{color}22,{color}0d);
+             border-left:6px solid {color};border-top:1px solid {color}33;border-radius:10px;
              padding:16px 20px;margin-bottom:6px">
           <div style="font-size:30px;font-weight:800;color:{color}">{lvl} 级响应</div>
-          <div style="font-size:15px;color:#333;margin:4px 0">{route}</div>
-          <div style="font-size:13px;color:#666">
+          <div style="font-size:15px;color:#c9d5e6;margin:4px 0">{route}</div>
+          <div style="font-size:13px;color:#8fa2bf">
             诉求人：{case.get('name')}　·　{case.get('location') or '未明确地址'}　·　
             涉及 {case.get('crowd') or 0} 人　·　质控：<b style="color:{vc}">{qc.get('verdict')}</b>
           </div>
-          <div style="font-size:13px;color:#555;margin-top:4px">诉求原文：{case.get('text')}</div>
+          <div style="font-size:13px;color:#a9b8cc;margin-top:4px">诉求原文：{case.get('text')}</div>
         </div>""",
         unsafe_allow_html=True,
     )
@@ -170,7 +179,8 @@ def render_extra(key: str, e: dict, case: dict) -> None:
             pick = st.selectbox("通报语气", range(len(labels)), format_func=lambda i: labels[i],
                                 key=f"tone_{case['id']}")
             st.markdown(
-                f"<div style='white-space:pre-wrap;background:#f7f9fc;border-radius:8px;"
+                f"<div style='white-space:pre-wrap;background:#0d1626;color:#c9d5e6;"
+                f"border:1px solid #1b2740;border-radius:8px;"
                 f"padding:12px'>{variants[pick]['text']}</div>", unsafe_allow_html=True)
         if comms.get("taboos"):
             with st.expander("措辞禁忌"):
