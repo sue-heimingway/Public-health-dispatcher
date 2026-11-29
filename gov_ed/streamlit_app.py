@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import streamlit as st  # noqa: E402
-from app import demo_cases  # noqa: E402
+from app import comms, demo_cases  # noqa: E402
 from app.pipeline import Pipeline  # noqa: E402
 from app.store import Store  # noqa: E402
 
@@ -318,8 +318,8 @@ def render_workbench(store: Store) -> None:
         st.markdown("##### 快速跳转")
         st.button("🛡️ 值班处置台", key="jump_duty", use_container_width=True,
                   on_click=_go, args=("值班处置台",))
-        st.button("📱 市民上报台", key="jump_report", use_container_width=True,
-                  on_click=_go, args=("市民上报",))
+        st.button("📱 市民视角", key="jump_report", use_container_width=True,
+                  on_click=_go, args=("市民视角",))
         st.markdown("")
 
         st.markdown("##### 值班快报")
@@ -411,7 +411,7 @@ def _render_audit(store: Store) -> None:
             st.markdown(f"- {e['at']} `{e['action']}` {e['ticket']}　{e['detail'][:60]}")
 
 
-# ---------------------------------------------------------------- 渲染：市民上报
+# ---------------------------------------------------------------- 渲染：市民视角（手机卡片）
 def render_report(store: Store) -> None:
     msg = st.session_state.get("report_msg")
     if msg:
@@ -429,22 +429,78 @@ def render_report(store: Store) -> None:
         st.info("还没有诉求，先去「诉求工作台」录一条。")
         return
 
-    label_map = {c["id"]: f"{c['id']} · {c['name']} · {(c.get('text') or '')[:22]}" for c in cases}
-    cid = st.selectbox("选择要反馈的诉求", list(label_map),
+    label_map = {c["id"]: f"{c['id']} · {c['name']} · {(c.get('text') or '')[:20]}" for c in cases}
+    cid = st.selectbox("选择诉求（模拟市民扫码进入）", list(label_map),
                        format_func=lambda i: label_map[i], key="report_case")
     case = store.get_case(cid)
-    lvl = case.get("level")
-    st.markdown(f"当前你是 **{lvl} 级响应**（{case.get('stage')}），如果情况有变化，点下面按钮：")
+    lvl = case.get("level") or 3
+    color, route = LV.get(lvl, LV[3])
+    taken = case.get("stage") == "已接管"
+    name = case.get("name") or "市民"
+    notice = comms.reply(case, lvl)["primary"]
+    upd = (case.get("updated_at") or "")[-8:]
 
-    cols = st.columns(3)
-    if cols[0].button("🆘 情况更紧急了", key=f"w_{cid}"):
+    st.markdown(
+        f"""
+        <div style="max-width:560px">
+          <div style="background:linear-gradient(135deg,#1d4ed8,#1e3a8a);border-radius:16px 16px 6px 6px;
+               padding:18px 20px;color:#fff">
+            <div style="display:flex;justify-content:space-between;font-size:12px;opacity:.85">
+              <span>GovOS · 诉求进度</span><span>{'已接管' if taken else '处理中'}</span>
+            </div>
+            <div style="font-size:23px;font-weight:800;margin-top:12px">{name}，你好</div>
+            <div style="font-size:12.5px;opacity:.88;margin-top:5px">
+              {'值班人员已接管你的诉求' if taken else '系统正在研判你的诉求，请稍候'}
+            </div>
+          </div>
+          <div style="background:#ffffff;border-radius:14px;padding:16px 18px;margin-top:-4px;
+               box-shadow:0 16px 36px -22px rgba(0,0,0,.65);display:flex;gap:16px;align-items:center">
+            <div style="width:64px;height:64px;border-radius:50%;border:3px solid {color};
+                 display:flex;flex-direction:column;align-items:center;justify-content:center;
+                 color:{color};flex:0 0 auto">
+              <div style="font-size:22px;font-weight:800;line-height:1">{lvl}</div>
+              <div style="font-size:10px;margin-top:1px">级</div>
+            </div>
+            <div>
+              <div style="font-size:15px;font-weight:800;color:#0f172a">
+                {'已进入快速响应通道' if lvl <= 2 else '已进入处置流程'}</div>
+              <div style="font-size:12px;color:#64748b;margin-top:3px">{route}</div>
+              <div style="font-size:11px;color:#94a3b8;margin-top:3px">更新于 {upd}</div>
+            </div>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.markdown("##### 情况有变化？")
+    if st.button("🆘　情况更紧急了　·　病情加重、事态恶化", key=f"w_{cid}", use_container_width=True):
         _report(store, case, "worse", "情况更紧急")
-    if cols[1].button("👥 很多人跟帖也说这样", key=f"s_{cid}"):
+    if st.button("👥　很多人跟帖也说这样　·　我们小区/单位不少人同样遭遇", key=f"s_{cid}", use_container_width=True):
         _report(store, case, "spread", "多人跟帖同诉")
-    if cols[2].button("📣 有人开始传谣了", key=f"r_{cid}"):
+    if st.button("📣　有人开始传谣了　·　出现不实信息、煽动性言论", key=f"r_{cid}", use_container_width=True):
         _report(store, case, "rumor", "出现传谣")
+    st.caption("点一下会立刻重新评估，值班人员同时收到提醒——不是普通留言。")
 
-    st.caption("提示：点一下会立刻重新评估，不是普通留言；值班人员会同时收到提醒。")
+    if taken:
+        st.markdown(
+            """<div style="max-width:560px;background:#f1f5f9;border-radius:12px;padding:13px 16px;
+                 color:#334155;font-size:13px;margin-top:8px">
+                 <b>已接管</b>　值班人员已经接管你的诉求，会在办理完成后与你联系。</div>""",
+            unsafe_allow_html=True,
+        )
+
+    st.markdown(
+        f"""<div style="max-width:560px;background:#ffffff;border-radius:12px;padding:15px 17px;
+             margin-top:10px;box-shadow:0 14px 30px -24px rgba(0,0,0,.6)">
+             <div style="font-size:12px;font-weight:800;color:#2563eb;letter-spacing:.3px">给你的答复</div>
+             <div style="font-size:13.5px;color:#334155;line-height:1.8;margin-top:8px">{notice}</div>
+           </div>
+           <div style="max-width:560px;font-size:11.5px;color:#8ba3c2;line-height:1.7;margin-top:12px">
+             温馨提示：处置期间请以官方渠道发布的信息为准，不要转发未经核实的内容；涉及人身安全请直接拨打 110 / 120 / 119。
+           </div>""",
+        unsafe_allow_html=True,
+    )
 
 
 def _report(store: Store, case: dict, kind: str, label: str) -> None:
@@ -460,7 +516,7 @@ _brand_bar(store)
 
 nav_left, nav_right = st.columns([4, 1])
 with nav_left:
-    page = st.radio("页面", ["诉求工作台", "值班处置台", "市民上报"],
+    page = st.radio("页面", ["诉求工作台", "值班处置台", "市民视角"],
                     horizontal=True, label_visibility="collapsed", key="nav_page")
 with nav_right:
     if st.button("清空全部数据", use_container_width=True):
@@ -475,5 +531,5 @@ elif page == "值班处置台":
     st.subheader("🛡️ 值班处置台")
     render_duty(store)
 else:
-    st.subheader("📱 市民上报")
+    st.subheader("📱 市民视角")
     render_report(store)
