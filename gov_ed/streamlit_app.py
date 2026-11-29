@@ -161,6 +161,31 @@ def _brand_bar(store: Store) -> None:
 _inject_style()
 
 
+# ---------------------------------------------------------------- 顶部 KPI 仪表盘（大屏读数）
+def render_kpi(store: Store) -> None:
+    s = store.stats()
+    pending = len(store.pending_tickets())
+    items = [
+        ("在办诉求", s["total"], "#38bdf8"),
+        ("一级响应", s["critical"], "#fb7185"),
+        ("待处理工单", pending, "#fbbf24"),
+        ("智能体在线", "6/6", "#34d399"),
+    ]
+    cols = st.columns(4)
+    for col, (label, val, color) in zip(cols, items):
+        with col:
+            st.markdown(
+                f"""<div style="background:linear-gradient(180deg,#0b1a2f,#091422);
+                     border:1px solid #17324f;border-radius:12px;padding:12px 16px;
+                     box-shadow:inset 0 1px 0 #1b3a5a, 0 14px 30px -26px #000">
+                  <div style="font-size:11px;color:#7e96b5;letter-spacing:.5px">{label}</div>
+                  <div style="font-size:27px;font-weight:800;color:{color};line-height:1.15;
+                       font-family:ui-monospace,Consolas,monospace">{val}</div>
+                </div>""",
+                unsafe_allow_html=True,
+            )
+
+
 # ---------------------------------------------------------------- 渲染：工作台
 def render_verdict(case: dict) -> None:
     lvl = case.get("level") or 3
@@ -244,10 +269,10 @@ def render_extra(key: str, e: dict, case: dict) -> None:
 
 # ---------------------------------------------------------------- 渲染：值班处置台
 def render_workbench(store: Store) -> None:
-    left, right = st.columns([1, 1.6])
+    left, mid, rail = st.columns([1, 1.55, 0.8])
 
     with left:
-        st.subheader("市民求助录入")
+        st.subheader("诉求接入")
         demo_map = {c["key"]: c for c in demo_cases.CASES}
         demo = st.selectbox("载入演示诉求", ["手动输入"] + list(demo_map),
                             format_func=lambda k: demo_map[k]["title"] if k != "手动输入" else "（手动输入）")
@@ -272,8 +297,8 @@ def render_workbench(store: Store) -> None:
                     st.session_state["case"] = Pipeline(store).intake(payload)
                 st.success("研判完成，工单已进入「值班处置台」")
 
-    with right:
-        st.subheader("六 Agent 流转")
+    with mid:
+        st.subheader("研判工作流")
         case = st.session_state.get("case")
         if not case:
             st.info("左侧录入诉求后点「接入并跑完 6 个 Agent」，这里会展示流转结果。")
@@ -283,6 +308,24 @@ def render_workbench(store: Store) -> None:
                 a = case.get("agents", {}).get(key)
                 if a:
                     render_agent(a, case)
+
+    with rail:
+        st.markdown("##### 值班快报")
+        pend = store.pending_tickets()
+        st.markdown(f"待处理工单　**{len(pend)}**")
+        for t in pend[:4]:
+            st.markdown(f"- `{t['priority']}` {t['subject'][:16]}")
+        st.markdown("##### 处置通道")
+        st.caption("一级 → 120 / 110 / 119 + 属地")
+        st.caption("二级 → 宣传部 / 网信办 / 政法")
+        st.caption("三级 → 责任部门工单")
+        st.caption("四级 → 自动答复闭环")
+        st.markdown("##### 最近留痕")
+        rows = store.audit[-3:][::-1]
+        if not rows:
+            st.caption("暂无记录")
+        for e in rows:
+            st.caption(f"{e['at'][-8:]} · {e['action']}")
 
 
 def render_duty(store: Store) -> None:
@@ -411,6 +454,8 @@ with nav_right:
     if st.button("清空全部数据", use_container_width=True):
         store.reset()
         st.rerun()
+
+render_kpi(store)
 
 if page == "诉求工作台":
     render_workbench(store)
