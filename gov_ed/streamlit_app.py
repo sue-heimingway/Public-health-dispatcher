@@ -186,6 +186,11 @@ def render_kpi(store: Store) -> None:
             )
 
 
+def _go(page_name: str) -> None:
+    """快速跳转：按钮回调里修改页面选择（回调先于重跑执行，不会冲突）。"""
+    st.session_state["nav_page"] = page_name
+
+
 # ---------------------------------------------------------------- 渲染：工作台
 def render_verdict(case: dict) -> None:
     lvl = case.get("level") or 3
@@ -310,6 +315,13 @@ def render_workbench(store: Store) -> None:
                     render_agent(a, case)
 
     with rail:
+        st.markdown("##### 快速跳转")
+        st.button("🛡️ 值班处置台", key="jump_duty", use_container_width=True,
+                  on_click=_go, args=("值班处置台",))
+        st.button("📱 市民上报台", key="jump_report", use_container_width=True,
+                  on_click=_go, args=("市民上报",))
+        st.markdown("")
+
         st.markdown("##### 值班快报")
         pend = store.pending_tickets()
         st.markdown(f"待处理工单　**{len(pend)}**")
@@ -449,7 +461,7 @@ _brand_bar(store)
 nav_left, nav_right = st.columns([4, 1])
 with nav_left:
     page = st.radio("页面", ["诉求工作台", "值班处置台", "市民上报"],
-                    horizontal=True, label_visibility="collapsed")
+                    horizontal=True, label_visibility="collapsed", key="nav_page")
 with nav_right:
     if st.button("清空全部数据", use_container_width=True):
         store.reset()
